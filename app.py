@@ -32,8 +32,58 @@ st.markdown("""
 [data-testid="stMetric"]{background:#fff!important;border:1px solid var(--line);border-radius:16px;padding:15px 17px;box-shadow:0 5px 16px rgba(24,48,74,.04)}
 [data-testid="stMetricLabel"]{color:var(--muted)!important}[data-testid="stMetricValue"]{font-weight:780;color:var(--ink)!important}
 [data-testid="stPlotlyChart"],[data-testid="stDataFrame"]{background:#fff;border:1px solid var(--line);border-radius:15px;padding:8px}
-.stButton>button,.stDownloadButton>button{border-radius:11px;min-height:2.65rem;font-weight:700}
-.stButton>button[kind="primary"]{background:linear-gradient(110deg,#315fbd,#138e91);border:0}
+/* Explicit button themes: never rely on Streamlit's default secondary-button colours. */
+.stButton>button,
+.stButton>button[kind="secondary"],
+.stButton>button[data-testid="stBaseButton-secondary"],
+.stDownloadButton>button{
+    background:#edf4fb!important;
+    color:#23466b!important;
+    border:1px solid #c7d8e9!important;
+    border-radius:11px!important;
+    min-height:2.65rem;
+    font-weight:700;
+    box-shadow:0 2px 7px rgba(25,55,85,.05);
+    transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.stButton>button:hover,
+.stButton>button[kind="secondary"]:hover,
+.stButton>button[data-testid="stBaseButton-secondary"]:hover,
+.stDownloadButton>button:hover{
+    background:#dcebf7!important;
+    color:#173b61!important;
+    border-color:#9fbad4!important;
+    box-shadow:0 7px 18px rgba(49,91,145,.12);
+    transform:translateY(-1px);
+}
+.stButton>button[kind="primary"],
+.stButton>button[data-testid="stBaseButton-primary"]{
+    background:linear-gradient(110deg,#315fbd,#138e91)!important;
+    color:#fff!important;
+    border:1px solid transparent!important;
+}
+.stButton>button[kind="primary"]:hover,
+.stButton>button[data-testid="stBaseButton-primary"]:hover{
+    background:linear-gradient(110deg,#274f9f,#0e7777)!important;
+    color:#fff!important;
+    box-shadow:0 8px 20px rgba(20,105,125,.2);
+    transform:translateY(-1px);
+}
+.stButton>button:disabled,.stDownloadButton>button:disabled{
+    background:#f1f4f7!important;
+    color:#8995a4!important;
+    border-color:#e0e6ed!important;
+    box-shadow:none!important;
+    transform:none!important;
+}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{
+    color:var(--muted)!important;
+    opacity:1!important;
+}
+.stButton>button:focus-visible,.stDownloadButton>button:focus-visible{
+    outline:3px solid rgba(20,155,145,.35)!important;
+    outline-offset:2px;
+}
 .callout{border:1px solid #d6e7ee;background:#eaf4f7;border-radius:13px;padding:.9rem 1rem;color:#31506a;font-size:.86rem;margin:.7rem 0 1rem}
 .footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;color:#748198;font-size:.78rem}
 @media(max-width:900px){.block-container{padding:1rem}.hero{padding:1.6rem}}
