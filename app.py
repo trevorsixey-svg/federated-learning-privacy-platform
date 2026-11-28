@@ -1,10 +1,13 @@
 """FEDERATE AI — privacy-preserving collaborative intelligence workbench."""
 from __future__ import annotations
+
 import json
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
 from federated_ai.privacy import gaussian_rdp_epsilon
 from federated_ai.simulation import run_experiment
 
