@@ -1,7 +1,9 @@
 """Evaluation metrics for the binary classification benchmark."""
 from __future__ import annotations
+
 import numpy as np
 from sklearn.metrics import accuracy_score, average_precision_score, brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
+
 from federated_ai.model import predict_proba
 
 def evaluate_model(x: np.ndarray, y: np.ndarray, theta: np.ndarray) -> dict[str, float]:
