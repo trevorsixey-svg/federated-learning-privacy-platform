@@ -1,6 +1,8 @@
 """Differential-privacy mechanism and explicit Gaussian RDP estimate."""
 from __future__ import annotations
+
 import math
+
 import numpy as np
 
 def gaussian_rdp_epsilon(noise_multiplier: float, steps: int, delta: float = 1e-5) -> float:
