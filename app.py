@@ -53,26 +53,62 @@ def style_chart(fig: go.Figure,height: int=360) -> go.Figure:
     fig.update_yaxes(gridcolor="#edf1f6",zeroline=False)
     return fig
 
+PRESETS = {
+    "Balanced collaboration": {
+        "n_clients": 6, "rounds": 12, "local_epochs": 2, "alpha": 5.0,
+        "algorithm": "FedAvg", "dp_enabled": False, "noise_multiplier": 1.5,
+        "clip_norm": 1.0, "secure_aggregation": True, "seed": 42,
+    },
+    "Heterogeneous clients": {
+        "n_clients": 8, "rounds": 16, "local_epochs": 2, "alpha": 0.2,
+        "algorithm": "FedProx", "dp_enabled": False, "noise_multiplier": 1.5,
+        "clip_norm": 1.0, "secure_aggregation": True, "seed": 42,
+    },
+    "Privacy stress test": {
+        "n_clients": 6, "rounds": 8, "local_epochs": 1, "alpha": 0.4,
+        "algorithm": "FedAvg", "dp_enabled": True, "noise_multiplier": 2.5,
+        "clip_norm": 1.0, "secure_aggregation": True, "seed": 42,
+    },
+}
+
+
+def apply_preset(name: str) -> None:
+    """Apply a complete experiment preset and immediately run it."""
+    preset = PRESETS[name]
+    for key, value in preset.items():
+        st.session_state[key] = value
+    st.session_state["run_requested"] = True
+
+
 with st.sidebar:
     st.markdown("## ◈ FEDERATE AI")
     st.caption("Privacy-preserving research workbench")
     st.divider()
+    st.markdown("### QUICK EXPERIMENTS")
+    st.caption("Choose a preset to configure and run a complete experiment.")
+    st.button("Balanced collaboration", use_container_width=True,
+              on_click=apply_preset, args=("Balanced collaboration",))
+    st.button("Heterogeneous clients", use_container_width=True,
+              on_click=apply_preset, args=("Heterogeneous clients",))
+    st.button("Privacy stress test", use_container_width=True,
+              on_click=apply_preset, args=("Privacy stress test",))
+    st.divider()
     st.markdown("### EXPERIMENT DESIGN")
-    n_clients=st.slider("Participating clients",3,10,6)
-    rounds=st.slider("Communication rounds",4,20,12)
-    local_epochs=st.slider("Local epochs per round",1,4,2)
-    alpha=st.select_slider("Client data heterogeneity",options=[0.1,0.2,0.4,0.7,1.0,2.0,5.0,10.0],value=0.4,
+    n_clients=st.slider("Participating clients",3,10,6,key="n_clients")
+    rounds=st.slider("Communication rounds",4,20,12,key="rounds")
+    local_epochs=st.slider("Local epochs per round",1,4,2,key="local_epochs")
+    alpha=st.select_slider("Client data heterogeneity",options=[0.1,0.2,0.4,0.7,1.0,2.0,5.0,10.0],value=0.4,key="alpha",
         help="Lower values create stronger label skew; higher values approach IID partitions.")
-    algorithm=st.selectbox("Federated optimiser",["FedAvg","FedProx"])
+    algorithm=st.selectbox("Federated optimiser",["FedAvg","FedProx"],key="algorithm")
     st.divider()
     st.markdown("### PRIVACY CONTROLS")
-    dp_enabled=st.toggle("Enable gradient clipping + noise",value=False)
-    noise_multiplier=st.slider("Gaussian noise multiplier",0.5,4.0,1.5,0.1,disabled=not dp_enabled)
-    clip_norm=st.slider("Per-example clipping norm",0.25,3.0,1.0,0.25,disabled=not dp_enabled)
-    secure_aggregation=st.toggle("Demonstrate pairwise mask cancellation",value=True)
-    seed=st.number_input("Experiment seed",min_value=1,max_value=99999,value=42,step=1)
+    dp_enabled=st.toggle("Enable gradient clipping + noise",value=False,key="dp_enabled")
+    noise_multiplier=st.slider("Gaussian noise multiplier",0.5,4.0,1.5,0.1,key="noise_multiplier",disabled=not dp_enabled)
+    clip_norm=st.slider("Per-example clipping norm",0.25,3.0,1.0,0.25,key="clip_norm",disabled=not dp_enabled)
+    secure_aggregation=st.toggle("Demonstrate pairwise mask cancellation",value=True,key="secure_aggregation")
+    seed=st.number_input("Experiment seed",min_value=1,max_value=99999,value=42,step=1,key="seed")
     st.divider()
-    run=st.button("Run federated experiment",type="primary",use_container_width=True)
+    run=st.button("Run configured experiment",type="primary",use_container_width=True)
     st.caption("Small synthetic workload · CPU-only · No cloud compute required")
     st.markdown("[GitHub repository ↗](https://github.com/trevorsixey-svg/federated-learning-privacy-platform)")
 
@@ -80,12 +116,15 @@ config={"n_clients":n_clients,"rounds":rounds,"local_epochs":local_epochs,"alpha
     "dp_enabled":dp_enabled,"noise_multiplier":noise_multiplier,"clip_norm":clip_norm,
     "secure_aggregation":secure_aggregation,"seed":int(seed)}
 config_key=json.dumps(config,sort_keys=True)
-if run or "federated_result" not in st.session_state:
+should_run = bool(run) or bool(st.session_state.get("run_requested", False)) or "federated_result" not in st.session_state
+st.session_state["run_requested"] = False
+if should_run:
     with st.spinner("Coordinating clients, training local models and aggregating updates..."):
         st.session_state.federated_result=run_experiment(**config)
         st.session_state.federated_config=config_key
+        st.success("Experiment completed. Results and diagnostics have been refreshed.")
 elif st.session_state.get("federated_config")!=config_key:
-    st.info("Experiment settings have changed. Select Run federated experiment to apply them.")
+    st.info("Experiment settings have changed. Select **Run configured experiment** or choose a quick experiment preset.")
 
 result=st.session_state.federated_result
 summary=result["summary"]
@@ -104,7 +143,7 @@ st.markdown('<div class="callout"><strong>Research-use notice:</strong> This app
 with st.sidebar:
     st.divider()
     st.markdown("### WORKSPACE NAVIGATION")
-    page=st.radio("Navigate",["Executive overview","Federation laboratory","Privacy laboratory","Client diagnostics","Research & exports"],label_visibility="collapsed")
+    page=st.radio("Navigate",["Executive overview","Federation laboratory","Privacy laboratory","Client diagnostics","Research & exports"],key="page",label_visibility="collapsed")
 
 if page=="Executive overview":
     section("01 / COMMAND CENTRE","Federated learning at a glance","A live summary of the current experiment, with a centralised reference for context.")
