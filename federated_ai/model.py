@@ -1,5 +1,6 @@
 """Small NumPy logistic model and local optimisation routines."""
 from __future__ import annotations
+
 import numpy as np
 
 def sigmoid(values: np.ndarray) -> np.ndarray:
