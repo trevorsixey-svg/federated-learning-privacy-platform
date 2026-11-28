@@ -1,8 +1,11 @@
 """End-to-end federated learning experiments."""
 from __future__ import annotations
+
 import time
+
 import numpy as np
 import pandas as pd
+
 from federated_ai.aggregation import pairwise_masked_average, weighted_average
 from federated_ai.data import client_profile, dirichlet_partition, generate_dataset
 from federated_ai.metrics import evaluate_model
