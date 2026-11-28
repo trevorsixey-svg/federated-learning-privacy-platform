@@ -1,5 +1,6 @@
 """Deterministic synthetic data generation and client partitioning."""
 from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 
