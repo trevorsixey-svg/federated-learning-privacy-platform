@@ -1,5 +1,6 @@
 """Federated update aggregation and a pedagogical pairwise-mask demonstration."""
 from __future__ import annotations
+
 import numpy as np
 
 def weighted_average(updates: list[np.ndarray], sample_counts: list[int]) -> np.ndarray:
