@@ -16,7 +16,7 @@ How do data heterogeneity, federated optimisation, gradient perturbation and com
 - Record-level per-example gradient clipping and Gaussian perturbation.
 - Gaussian Rényi Differential Privacy (RDP) accounting without subsampling amplification.
 - Pairwise mask-cancellation demonstration for weighted update aggregation.
-- Centralised benchmark, convergence history, client diagnostics and privacy–utility comparisons.
+- Centralised benchmark, convergence history, client diagnostics and matched privacy–utility sweeps across Gaussian noise multipliers.
 - Streamlit research workbench with CSV/JSON exports.
 - Automated tests and GitHub Actions across supported Python versions.
 
@@ -96,3 +96,10 @@ This project uses a small synthetic binary-classification task and a NumPy logis
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Matched privacy–utility sweep
+
+The Privacy–utility sweep workspace reruns the same synthetic dataset, client partition, optimiser, communication rounds, local epochs and random seed across selected Gaussian noise multipliers. It reports holdout accuracy, precision, recall, F1, ROC-AUC, Brier score and the simulator's epsilon estimate. A zero-noise run is included as the non-DP reference.
+
+The sweep is a controlled sensitivity experiment, not a formal privacy certification. Epsilon estimates follow the stated Gaussian RDP assumptions and do not include subsampling amplification.

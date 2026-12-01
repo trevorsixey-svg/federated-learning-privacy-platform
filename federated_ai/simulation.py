@@ -73,3 +73,72 @@ def run_experiment(
         "history": history_frame, "client_profile": profile, "comparison": comparison,
         "summary": summary, "federated_theta": theta, "central_theta": central_theta,
     }
+
+
+def run_privacy_sweep(
+    noise_multipliers: list[float] | tuple[float, ...],
+    n_samples: int = 2400,
+    n_clients: int = 6,
+    rounds: int = 12,
+    local_epochs: int = 2,
+    alpha: float = 0.4,
+    algorithm: str = "FedAvg",
+    clip_norm: float = 1.0,
+    secure_aggregation: bool = True,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """Run matched federated experiments across DP noise multipliers.
+
+    Each experiment reuses the same synthetic dataset, client partition, model
+    configuration and random seed. A zero multiplier is the non-DP reference.
+    Epsilon values are simulator estimates from the documented Gaussian RDP
+    assumptions; they are not formal privacy guarantees.
+    """
+    values = sorted({float(value) for value in noise_multipliers})
+    if not values:
+        raise ValueError("At least one noise multiplier is required.")
+    if any(value < 0 for value in values):
+        raise ValueError("Noise multipliers must be non-negative.")
+
+    rows = []
+    for noise in values:
+        result = run_experiment(
+            n_samples=n_samples,
+            n_clients=n_clients,
+            rounds=rounds,
+            local_epochs=local_epochs,
+            alpha=alpha,
+            algorithm=algorithm,
+            dp_enabled=noise > 0,
+            noise_multiplier=noise,
+            clip_norm=clip_norm,
+            secure_aggregation=secure_aggregation,
+            seed=seed,
+        )
+        metrics = result["summary"]["federated_metrics"]
+        privacy = result["summary"]["privacy"]
+        rows.append(
+            {
+                "noise_multiplier": noise,
+                "dp_enabled": bool(noise > 0),
+                "epsilon_estimate": privacy["epsilon_estimate"],
+                "delta": privacy["delta"],
+                "accuracy": metrics["accuracy"],
+                "precision": metrics["precision"],
+                "recall": metrics["recall"],
+                "f1": metrics["f1"],
+                "roc_auc": metrics["roc_auc"],
+                "average_precision": metrics["average_precision"],
+                "brier_score": metrics["brier_score"],
+                "runtime_seconds": result["summary"]["runtime_seconds"],
+                "n_samples": n_samples,
+                "n_clients": n_clients,
+                "rounds": rounds,
+                "local_epochs": local_epochs,
+                "partition_alpha": alpha,
+                "algorithm": algorithm,
+                "secure_aggregation_demo": secure_aggregation,
+                "seed": seed,
+            }
+        )
+    return pd.DataFrame(rows)
