@@ -11,7 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from federated_ai.privacy import gaussian_rdp_epsilon
-from federated_ai.simulation import run_experiment
+from federated_ai.simulation import run_experiment, run_privacy_sweep
 
 
 # Branded Plotly template used by all analytical charts.
@@ -366,7 +366,7 @@ st.markdown('<div class="callout"><strong>Research-use notice:</strong> This app
 with st.sidebar:
     st.divider()
     st.markdown("### WORKSPACE NAVIGATION")
-    page=st.radio("Navigate",["Executive overview","Federation laboratory","Privacy laboratory","Client diagnostics","Research & exports"],key="page",label_visibility="collapsed")
+    page=st.radio("Navigate",["Executive overview","Federation laboratory","Privacy laboratory","Privacy–utility sweep","Client diagnostics","Research & exports"],key="page",label_visibility="collapsed")
 
 if page=="Executive overview":
     section("01 / COMMAND CENTRE","Federated learning at a glance","A live summary of the current experiment, with a centralised reference for context.")
@@ -408,8 +408,88 @@ elif page=="Privacy laboratory":
         st.warning("Differential privacy is disabled for this run. Enable gradient clipping and noise in the sidebar, then rerun the experiment.")
     st.markdown("#### Privacy mechanism")
     st.markdown("Per-example gradients are clipped to the configured L2 norm before Gaussian noise is added to each client's mean gradient. The displayed estimate uses Gaussian RDP composition without sampling amplification and assumes replace-one-record adjacency.")
+elif page=="Privacy–utility sweep":
+    section(
+        "04 / EXPERIMENT DESIGN",
+        "Privacy–utility frontier",
+        "Run matched federated experiments across Gaussian noise multipliers to quantify the trade-off between model utility and the simulator's stated privacy estimate.",
+    )
+    noise_options=[0.0,0.25,0.5,0.75,1.0,1.25,1.5,2.0,2.5,3.0,4.0]
+    noise_levels=st.multiselect(
+        "Noise multipliers to compare",
+        options=noise_options,
+        default=[0.0,0.5,1.0,1.5,2.0],
+        help="Zero is the non-DP reference. Positive values enable clipping and Gaussian noise.",
+    )
+    st.caption(
+        f"Matched configuration: {config['algorithm']} · {config['n_clients']} clients · "
+        f"{config['rounds']} rounds · {config['local_epochs']} local epochs · "
+        f"Dirichlet alpha {config['alpha']} · seed {config['seed']}."
+    )
+    if st.button("Run matched privacy–utility sweep",type="primary",disabled=not noise_levels):
+        with st.spinner("Running matched client partitions across selected privacy settings..."):
+            st.session_state.privacy_sweep=run_privacy_sweep(
+                noise_multipliers=noise_levels,
+                n_clients=config["n_clients"],
+                rounds=config["rounds"],
+                local_epochs=config["local_epochs"],
+                alpha=config["alpha"],
+                algorithm=config["algorithm"],
+                clip_norm=config["clip_norm"],
+                secure_aggregation=config["secure_aggregation"],
+                seed=config["seed"],
+            )
+            st.session_state.privacy_sweep_config=json.dumps(
+                {"noise_levels":noise_levels,**config},sort_keys=True
+            )
+    sweep=st.session_state.get("privacy_sweep")
+    if sweep is not None:
+        sweep=sweep.sort_values("noise_multiplier")
+        baseline=sweep[sweep["dp_enabled"]==False]
+        private=sweep[sweep["dp_enabled"]==True]
+        baseline_accuracy=float(baseline.iloc[0]["accuracy"]) if not baseline.empty else float("nan")
+        best_private=private.sort_values("accuracy",ascending=False).iloc[0] if not private.empty else None
+        summary_metrics=st.columns(4)
+        summary_metrics[0].metric("Settings compared",len(sweep))
+        summary_metrics[1].metric("Non-DP reference",f"{baseline_accuracy:.3f}" if pd.notna(baseline_accuracy) else "—")
+        summary_metrics[2].metric("Best DP accuracy",f"{float(best_private['accuracy']):.3f}" if best_private is not None else "—")
+        summary_metrics[3].metric("Best DP epsilon",f"{float(best_private['epsilon_estimate']):.2f}" if best_private is not None else "—")
+
+        left,right=st.columns(2)
+        accuracy_chart=px.line(
+            sweep,x="noise_multiplier",y=["accuracy","f1","roc_auc"],markers=True,
+            title="Model utility as noise increases",
+            labels={"noise_multiplier":"Gaussian noise multiplier","value":"Metric","variable":"Metric"},
+            color_discrete_sequence=["#315fbd","#149b91","#d69e36"],
+        )
+        left.plotly_chart(style_chart(accuracy_chart,370),use_container_width=True)
+        if not private.empty:
+            frontier=px.scatter(
+                private,x="epsilon_estimate",y="accuracy",color="noise_multiplier",
+                size="f1",hover_data=["precision","recall","roc_auc","brier_score"],
+                title="Privacy estimate vs predictive utility",
+                labels={"epsilon_estimate":"Estimated epsilon (lower is more private)","accuracy":"Holdout accuracy"},
+                color_continuous_scale="Tealgrn",
+            )
+            right.plotly_chart(style_chart(frontier,370),use_container_width=True)
+        else:
+            right.info("Select at least one positive noise multiplier to display the privacy–utility frontier.")
+        st.markdown("### Matched experiment results")
+        st.dataframe(sweep.round(4),use_container_width=True,hide_index=True)
+        st.download_button(
+            "Download privacy–utility experiment (CSV)",
+            sweep.to_csv(index=False).encode("utf-8"),
+            "federate_ai_privacy_utility_sweep.csv",
+            "text/csv",
+        )
+        st.warning(
+            "The epsilon values are simulator estimates under the documented Gaussian RDP composition and adjacency assumptions. "
+            "They are not formal privacy guarantees or an independent privacy audit. Utility metrics are measured on the same synthetic holdout."
+        )
+    else:
+        st.info("Choose noise multipliers and run the matched sweep to build a privacy–utility comparison.")
 elif page=="Client diagnostics":
-    section("04 / CLIENT DIAGNOSTICS","Data heterogeneity across participants","Inspect partition sizes and label prevalence without exposing client-level feature records.")
+    section("05 / CLIENT DIAGNOSTICS","Data heterogeneity across participants","Inspect partition sizes and label prevalence without exposing client-level feature records.")
     a,b=st.columns(2)
     a.metric("Smallest client",f"{profile['records'].min():,} records")
     b.metric("Largest client",f"{profile['records'].max():,} records")
