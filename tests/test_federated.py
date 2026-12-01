@@ -62,3 +62,25 @@ def test_invalid_partition_parameters_are_rejected():
 def test_aggregation_rejects_invalid_weights():
     with pytest.raises(ValueError):
         weighted_average([np.ones(2)],[0])
+
+
+def test_privacy_utility_sweep_uses_matched_experiment_settings():
+    from federated_ai.simulation import run_privacy_sweep
+
+    sweep = run_privacy_sweep(
+        noise_multipliers=[1.5, 0.0, 0.8],
+        n_samples=500,
+        n_clients=3,
+        rounds=2,
+        local_epochs=1,
+        alpha=0.5,
+        algorithm="FedAvg",
+        seed=29,
+    )
+    assert sweep["noise_multiplier"].tolist() == [0.0, 0.8, 1.5]
+    assert sweep.iloc[0]["dp_enabled"] is False
+    assert sweep.iloc[0]["epsilon_estimate"] is None
+    assert sweep.iloc[1]["epsilon_estimate"] > 0
+    assert sweep.iloc[2]["epsilon_estimate"] > 0
+    assert sweep["accuracy"].between(0, 1).all()
+    assert sweep["seed"].nunique() == 1
