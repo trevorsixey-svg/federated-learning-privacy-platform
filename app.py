@@ -445,8 +445,8 @@ elif page=="Privacy–utility sweep":
     sweep=st.session_state.get("privacy_sweep")
     if sweep is not None:
         sweep=sweep.sort_values("noise_multiplier")
-        baseline=sweep[sweep["dp_enabled"]==False]
-        private=sweep[sweep["dp_enabled"]==True]
+        baseline=sweep[~sweep["dp_enabled"]]
+        private=sweep[sweep["dp_enabled"]]
         baseline_accuracy=float(baseline.iloc[0]["accuracy"]) if not baseline.empty else float("nan")
         best_private=private.sort_values("accuracy",ascending=False).iloc[0] if not private.empty else None
         summary_metrics=st.columns(4)
