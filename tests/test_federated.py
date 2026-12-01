@@ -78,8 +78,8 @@ def test_privacy_utility_sweep_uses_matched_experiment_settings():
         seed=29,
     )
     assert sweep["noise_multiplier"].tolist() == [0.0, 0.8, 1.5]
-    assert sweep.iloc[0]["dp_enabled"] is False
-    assert sweep.iloc[0]["epsilon_estimate"] is None
+    assert not bool(sweep.iloc[0]["dp_enabled"])
+    assert np.isnan(sweep.iloc[0]["epsilon_estimate"])
     assert sweep.iloc[1]["epsilon_estimate"] > 0
     assert sweep.iloc[2]["epsilon_estimate"] > 0
     assert sweep["accuracy"].between(0, 1).all()
