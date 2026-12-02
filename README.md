@@ -1,11 +1,13 @@
 # FEDERATE AI — Privacy-Preserving Collaborative Intelligence
 
+
+> **Public access verified:** The live Streamlit application was opened successfully in an unauthenticated browser session on 2 December 2026.
 A reproducible federated-learning research platform for studying collaborative model training across distributed clients without pooling their raw training records. The first release implements a lightweight NumPy-based federated simulator, FedAvg and FedProx optimisation, per-example gradient clipping with Gaussian noise, a transparent Gaussian RDP accounting estimate, and a pedagogical pairwise-mask aggregation demonstration.
 
 > **Research demonstrator, not a production privacy system.** All data are synthetic. The secure-aggregation component illustrates pairwise mask cancellation in a single-process simulation; it is not cryptographic secure aggregation. The privacy accountant states its assumptions and does not replace an independently audited privacy implementation.
 
 <p>
-  <a href="https://share.streamlit.io/deploy?repository=trevorsixey-svg%2Ffederated-learning-privacy-platform&branch=main&mainModule=app.py"><img src="https://img.shields.io/badge/Deploy%20to-Streamlit%20Cloud-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Deploy FEDERATE AI to Streamlit Community Cloud"></a>
+  <a href="https://federated-learning-privacy-platform-dcxr5s2xpj4utqybhvx7tw.streamlit.app/"><img src="https://img.shields.io/badge/Live%20App-Public%20Verified-16877F?style=flat-square&logo=streamlit&logoColor=white" alt="FEDERATE AI public Streamlit application"></a>
 </p>
 
 ## Research question
