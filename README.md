@@ -4,6 +4,10 @@ A reproducible federated-learning research platform for studying collaborative m
 
 > **Research demonstrator, not a production privacy system.** All data are synthetic. The secure-aggregation component illustrates pairwise mask cancellation in a single-process simulation; it is not cryptographic secure aggregation. The privacy accountant states its assumptions and does not replace an independently audited privacy implementation.
 
+<p>
+  <a href="https://share.streamlit.io/deploy?repository=trevorsixey-svg%2Ffederated-learning-privacy-platform&branch=main&mainModule=app.py"><img src="https://img.shields.io/badge/Deploy%20to-Streamlit%20Cloud-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Deploy FEDERATE AI to Streamlit Community Cloud"></a>
+</p>
+
 ## Research question
 
 How do data heterogeneity, federated optimisation, gradient perturbation and communication constraints affect predictive performance and privacy estimates in collaborative learning?
@@ -103,3 +107,8 @@ MIT. See [LICENSE](LICENSE).
 The Privacy–utility sweep workspace reruns the same synthetic dataset, client partition, optimiser, communication rounds, local epochs and random seed across selected Gaussian noise multipliers. It reports holdout accuracy, precision, recall, F1, ROC-AUC, Brier score and the simulator's epsilon estimate. A zero-noise run is included as the non-DP reference.
 
 The sweep is a controlled sensitivity experiment, not a formal privacy certification. Epsilon estimates follow the stated Gaussian RDP assumptions and do not include subsampling amplification.
+
+
+## Streamlit Community Cloud deployment
+
+This repository includes a root-level `app.py` entry point and `requirements.txt`. Use the Deploy to Streamlit Cloud link above, select the `main` branch and `app.py` as the app entry point. The deployment uses synthetic demonstration data. Review the privacy and responsible-use notes before sharing the public URL.
