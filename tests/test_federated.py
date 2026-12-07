@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 
 from federated_ai.aggregation import pairwise_masked_average, weighted_average
-from federated_ai.data import dirichlet_partition, generate_dataset
-from federated_ai.privacy import gaussian_rdp_epsilon
-from federated_ai.simulation import run_experiment
+from federated_ai.data import client_profile, dirichlet_partition, generate_dataset
+from federated_ai.privacy import gaussian_rdp_epsilon, privacy_summary
+from federated_ai.simulation import run_experiment, run_privacy_sweep
 
 def test_synthetic_dataset_is_reproducible():
     first=generate_dataset(seed=12)
@@ -65,8 +65,6 @@ def test_aggregation_rejects_invalid_weights():
 
 
 def test_privacy_utility_sweep_uses_matched_experiment_settings():
-    from federated_ai.simulation import run_privacy_sweep
-
     sweep = run_privacy_sweep(
         noise_multipliers=[1.5, 0.0, 0.8],
         n_samples=500,
@@ -84,3 +82,87 @@ def test_privacy_utility_sweep_uses_matched_experiment_settings():
     assert sweep.iloc[2]["epsilon_estimate"] > 0
     assert sweep["accuracy"].between(0, 1).all()
     assert sweep["seed"].nunique() == 1
+
+
+
+def test_client_profile_reports_record_counts_and_class_rates():
+    clients = [
+        (np.zeros((3, 2)), np.array([0, 1, 1])),
+        (np.ones((2, 2)), np.array([0, 0])),
+    ]
+
+    profile = client_profile(clients)
+
+    assert profile["records"].tolist() == [3, 2]
+    assert profile["positive_rate"].tolist() == pytest.approx([2 / 3, 0.0])
+    assert profile["negative_records"].tolist() == [1, 2]
+    assert profile["positive_records"].tolist() == [2, 0]
+
+
+def test_dataset_generation_rejects_invalid_dimensions():
+    with pytest.raises(ValueError, match="at least 200"):
+        generate_dataset(n_samples=199)
+    with pytest.raises(ValueError, match="at least 2"):
+        generate_dataset(n_features=1)
+
+
+def test_dirichlet_partition_rejects_misaligned_arrays():
+    with pytest.raises(ValueError, match="align"):
+        dirichlet_partition(np.zeros((10, 2)), np.zeros(9), n_clients=2)
+
+
+def test_aggregation_rejects_empty_or_misaligned_updates():
+    with pytest.raises(ValueError, match="non-empty and aligned"):
+        weighted_average([], [])
+    with pytest.raises(ValueError, match="non-empty and aligned"):
+        weighted_average([np.ones(2), np.zeros(2)], [1])
+    with pytest.raises(ValueError, match="non-empty and aligned"):
+        pairwise_masked_average([], [])
+
+
+def test_privacy_accountant_rejects_invalid_composition_parameters():
+    with pytest.raises(ValueError, match="steps"):
+        gaussian_rdp_epsilon(1.0, steps=-1)
+    with pytest.raises(ValueError, match="delta"):
+        gaussian_rdp_epsilon(1.0, steps=2, delta=0.0)
+    with pytest.raises(ValueError, match="delta"):
+        gaussian_rdp_epsilon(1.0, steps=2, delta=1.0)
+
+
+def test_privacy_summary_distinguishes_enabled_and_disabled_modes():
+    disabled = privacy_summary(False, noise_multiplier=1.5, clip_norm=1.0, rounds=3, local_epochs=2)
+    enabled = privacy_summary(True, noise_multiplier=1.5, clip_norm=1.0, rounds=3, local_epochs=2)
+
+    assert disabled["epsilon_estimate"] is None
+    assert disabled["composed_steps"] == 0
+    assert enabled["epsilon_estimate"] > 0
+    assert enabled["composed_steps"] == 6
+    assert "replace-one adjacency" in enabled["accounting_method"]
+
+
+def test_experiment_rejects_invalid_algorithm_and_round_configuration():
+    with pytest.raises(ValueError, match="FedAvg or FedProx"):
+        run_experiment(algorithm="FedSGD")
+    with pytest.raises(ValueError, match="rounds and local_epochs"):
+        run_experiment(rounds=0)
+    with pytest.raises(ValueError, match="rounds and local_epochs"):
+        run_experiment(local_epochs=0)
+
+
+def test_experiment_can_use_plain_weighted_aggregation():
+    result = run_experiment(
+        n_samples=400,
+        n_clients=3,
+        rounds=1,
+        local_epochs=1,
+        secure_aggregation=False,
+        seed=31,
+    )
+    assert result["summary"]["secure_aggregation_demo"] is False
+
+
+def test_privacy_sweep_rejects_empty_and_negative_noise_values():
+    with pytest.raises(ValueError, match="At least one"):
+        run_privacy_sweep([])
+    with pytest.raises(ValueError, match="non-negative"):
+        run_privacy_sweep([-0.1, 1.0])
